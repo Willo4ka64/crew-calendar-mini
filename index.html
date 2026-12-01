@@ -23,7 +23,18 @@
   color-scheme:dark;
 }
 body {font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-main {max-width:720px;padding: max(16px,env(safe-area-inset-top)) 16px calc(104px + env(safe-area-inset-bottom))}
+/* Keep the title below Telegram's native header controls. */
+:root {
+  --crew-system-top: max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px));
+  --crew-controls-top: var(--tg-content-safe-area-inset-top, 0px);
+}
+:root[data-telegram-platform="ios"] {
+  --crew-controls-top: max(48px, var(--tg-content-safe-area-inset-top, 0px));
+}
+main {
+  max-width:720px;
+  padding:calc(16px + var(--crew-system-top) + var(--crew-controls-top)) 16px calc(104px + env(safe-area-inset-bottom));
+}
 .top {
   display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;
   border-radius:18px;padding:18px 20px;color:#f6f9ef;background-color:#191c18;
@@ -215,6 +226,7 @@ window.CrewI18n = (() => {
 'use strict';
 const tg=window.Telegram?.WebApp, $=id=>document.getElementById(id);
 let state=null,busy=false,sequence=0;
+if (tg?.platform) document.documentElement.dataset.telegramPlatform = tg.platform;
 const crewColorPreference = window.matchMedia('(prefers-color-scheme: dark)');
 function syncCrewTheme() {
   document.documentElement.dataset.crewTheme = tg?.initData ? tg.colorScheme : crewColorPreference.matches ? 'dark' : 'light';
