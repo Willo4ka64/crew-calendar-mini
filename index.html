@@ -90,8 +90,28 @@ input[type=checkbox] {accent-color:#708d32}
   min-height:44px;
   padding:8px;
 }
-@media(max-width:359px) {
-  #clock form .row, #offForm .row {grid-template-columns:minmax(0,1fr);gap:0}
+@media(max-width:600px) {
+  #clock form .row, #offForm .row {
+    grid-template-columns:minmax(0,1fr);
+    gap:8px;
+    margin-block:12px;
+  }
+  :is(#clock form,#offForm) .row > label {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,62%);
+    gap:8px;
+    align-items:center;
+    margin:0;
+  }
+  :is(#clock,#offForm) input:is([type="date"],[type="time"]) {
+    margin:0;
+    justify-self:end;
+    max-width:15rem;
+  }
+}
+@media(max-width:340px) {
+  :is(#clock form,#offForm) .row > label {grid-template-columns:minmax(0,1fr);gap:4px}
+  :is(#clock,#offForm) input:is([type="date"],[type="time"]) {justify-self:start}
 }
 </style>
 </head><body><main>
