@@ -10,7 +10,59 @@
 .waze-link{display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:10px 14px;margin:4px 0;border-radius:11px;font-weight:650;color:var(--text);text-decoration:none!important}.waze-link:visited,.waze-link:hover,.waze-link:active{color:var(--text);text-decoration:none!important}.waze-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .sheet-link{display:block;padding:12px 14px;margin:8px 0;border-radius:11px;min-height:46px;font-weight:650;color:var(--text);text-decoration:none!important}.sheet-link:visited{color:var(--text)}.sheet-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .release-overlay{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));overflow:auto}.release-panel{width:min(100%,620px);max-height:100%;overflow:auto;background:var(--card);color:var(--text);border-radius:20px;padding:22px}.release-panel ul{padding-left:22px}.release-panel li{margin:8px 0}.release-entry{border-top:1px solid color-mix(in srgb,var(--text) 15%,transparent);padding-top:14px;margin-top:14px}.release-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}.release-actions button{flex:1}.release-panel h3{margin-top:6px}
-</style></head><body><main>
+</style>
+<style id="crew-calendar-style">
+:root {
+  --bg:#f4f5ef; --card:#fff; --text:#22251e; --muted:#596052;
+  --line:#dce1d3; --soft:#edf1e5; --accent:#d4f568; --btntext:#202715;
+  --good:#246442; --bad:#a13243; --wait:#775416; color-scheme:light;
+}
+:root[data-crew-theme="dark"] {
+  --bg:#151812; --card:#22261f; --text:#f1f4ea; --muted:#b4beac;
+  --line:#394035; --soft:#30362b; --good:#85dcad; --bad:#ffa2ad; --wait:#efd082;
+  color-scheme:dark;
+}
+body {font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main {max-width:720px;padding: max(16px,env(safe-area-inset-top)) 16px calc(104px + env(safe-area-inset-bottom))}
+.top {
+  display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;
+  border-radius:18px;padding:18px 20px;color:#f6f9ef;background-color:#191c18;
+  background-image:linear-gradient(100deg,#191c18 35%,transparent),radial-gradient(circle,#637541 1px,transparent 1.5px);
+  background-size:auto,12px 12px;
+}
+.eyebrow {display:flex;align-items:center;gap:8px;color:#d4f568;font-weight:750;letter-spacing:.08em}
+.eyebrow::before {content:"";width:15px;height:15px;flex:none;background:conic-gradient(at 43% 43%,transparent 90deg,#191c18 0 180deg,transparent 0),repeating-linear-gradient(90deg,#d4f568 0 6px,transparent 6px 9px);mask:repeating-linear-gradient(#000 0 6px,transparent 6px 9px)}
+.top h1 {letter-spacing:-.045em;margin:8px 0 0;font-size:clamp(1.5rem,5vw,2rem)}
+.language-picker {margin:0}.language-picker>span {display:none}
+.language-picker select,#refresh {background:#30362b;color:#f4f7ee;border:1px solid #58614f;border-radius:10px;min-height:44px}
+#refresh {width:44px;padding:0;font-size:1.45rem}
+.top + .notice {margin:13px 2px 9px}
+#addHome {font-size:.875rem}
+.card,.release-panel {border:1px solid var(--line);border-radius:17px;box-shadow:0 3px 12px #10150908}
+h2,h3 {letter-spacing:-.032em;line-height:1.22}
+h2 {font-size:1.35rem}
+button,.sheet-link,.waze-link {border-radius:11px}
+.secondary,.sheet-link,.waze-link {background:var(--soft);color:var(--text)}
+input,textarea,select {border-color:var(--line);font-size:1rem}
+input[type=checkbox] {accent-color:#708d32}
+.badge {background:var(--soft);font-weight:650}
+.accepted,.approved {color:var(--good)}.declined,.rejected {color:var(--bad)}.pending {color:var(--wait)}
+.big {font-variant-numeric:tabular-nums;font-size:2.65rem;line-height:1.15}
+.trip {border-inline-start:5px solid #65a9ba}.trip.stage {border-inline-start-color:#d79c63}.trip.both {border-inline-start-color:#aa8bc9}
+.status {background:var(--soft);border:1px solid var(--line)}
+.nav {width:min(100%,720px);margin:auto;background:#191c18;border:1px solid #353b32;border-bottom:0;border-radius:18px 18px 0 0;padding:6px 5px calc(6px + env(safe-area-inset-bottom));gap:2px}
+.nav button {color:#c4cbbf;font-size:.8125rem;line-height:1.25;border-radius:12px;min-height:52px;overflow-wrap:anywhere}
+.nav button.active {background:#333a29;color:#e1fa99}
+.nav svg {width:21px;height:21px;display:block;margin:0 auto 3px}
+:focus-visible {outline-color:#74952c!important}
+@media(max-width:480px){
+  .top {grid-template-columns:minmax(0,1fr) auto;padding:15px;gap:12px}
+  .top>div {grid-column:1/-1}
+  .language-picker {justify-self:start}
+  main {padding-inline:12px}.card {padding:16px}
+}
+</style>
+</head><body><main>
 <div class="top"><div><div class="eyebrow">LED · моя команда</div><h1 id="name">Моё приложение</h1></div><label class="language-picker" data-language-picker><span aria-hidden="true">🌐</span><select aria-label="Язык интерфейса"><option value="ru">RU · Русский</option><option value="en">EN · English</option></select></label><button id="refresh" class="secondary" aria-label="Обновить">↻</button></div>
 <p class="notice">Даты и время — по Израилю</p><button id="addHome" class="secondary" type="button">＋ Добавить на экран «Домой»</button><p id="homeStatus" class="notice" role="status" aria-live="polite"></p><div id="status" class="status" role="status" aria-live="polite"></div>
 <section id="home"><div class="card"><h2>Сегодня и ближайшая работа</h2><div id="homeSummary"></div><button type="button" id="homeLoadHours" class="secondary">Обновить итог часов</button><div id="homeOff"></div></div><div id="homeTrip"></div></section>
@@ -25,7 +77,7 @@
 /off — заявка на выходной
 /help — инструкция
 /app — открыть это приложение</p><p class="notice">Пример ручной записи: /startwork 06.10.26 08:00. Исправление и удаление часов делает руководитель. Если смена не записалась, обнови данные и сообщи ему.</p><button type="button" id="releaseHistory" class="secondary" disabled>История обновлений</button></div></section>
-</main><nav class="nav" style="grid-template-columns:repeat(5,1fr)" aria-label="Разделы"><button data-tab="home" class="active"><b>⌂</b>Главная</button><button data-tab="trips"><b>📅</b>Выезды</button><button data-tab="hours"><b>⏱</b>Часы</button><button data-tab="off"><b>🌿</b>Выходные</button><button data-tab="help"><b>?</b>Помощь</button></nav>
+</main><nav class="nav" style="grid-template-columns:repeat(5,1fr)" aria-label="Разделы"><button data-tab="home" class="active"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9h-6v-6H9v6H3z"/></svg>Главная</button><button data-tab="trips"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v15H4z M8 3v6m8-6v6M4 11h16"/></svg>Выезды</button><button data-tab="hours"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0 M12 6v6l4 2"/></svg>Часы</button><button data-tab="off"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18C3 8 11 5 21 4c0 11-6 16-14 14 M3 21l12-12"/></svg>Выходные</button><button data-tab="help"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0 M9 9a3 3 0 1 1 5 2c-2 1-2 2-2 3m0 3v.2"/></svg>Помощь</button></nav>
 <section id="fileViewer" class="file-viewer" role="dialog" aria-modal="true" aria-labelledby="viewerTitle" tabindex="-1" hidden><div class="viewer-header"><h2 id="viewerTitle">Просмотр файла</h2><button type="button" id="viewerClose" class="secondary">Закрыть</button></div><p id="viewerStatus" class="notice" role="status" aria-live="polite"></p><div class="viewer-tools"><button type="button" id="viewerPrev" class="secondary" hidden>← Страница</button><span id="viewerPage"></span><button type="button" id="viewerNext" class="secondary" hidden>Страница →</button><button type="button" id="viewerMinus" class="secondary" hidden aria-label="Уменьшить">−</button><button type="button" id="viewerPlus" class="secondary" hidden aria-label="Увеличить">＋</button><button type="button" id="viewerFit" class="secondary" hidden>По ширине</button><button type="button" id="viewerSend" class="secondary">Отправить в Telegram</button></div><div class="viewer-tools"><button type="button" id="viewerFilePrev" class="secondary" hidden>← Предыдущий файл</button><span id="viewerFileCount" class="notice"></span><button type="button" id="viewerFileNext" class="secondary" hidden>Следующий файл →</button></div><div id="viewerContent" class="viewer-content"></div></section>
 <section id="releaseDialog" class="release-overlay" role="dialog" aria-modal="true" aria-labelledby="releaseTitle" tabindex="-1" hidden>
   <div class="release-panel"><h2 id="releaseTitle">Что нового</h2><div id="releaseContent"></div>
@@ -163,6 +215,13 @@ window.CrewI18n = (() => {
 'use strict';
 const tg=window.Telegram?.WebApp, $=id=>document.getElementById(id);
 let state=null,busy=false,sequence=0;
+const crewColorPreference = window.matchMedia('(prefers-color-scheme: dark)');
+function syncCrewTheme() {
+  document.documentElement.dataset.crewTheme = tg?.initData ? tg.colorScheme : crewColorPreference.matches ? 'dark' : 'light';
+}
+syncCrewTheme();
+tg?.onEvent?.('themeChanged', syncCrewTheme);
+crewColorPreference.addEventListener?.('change', syncCrewTheme);
 const types={screen:CrewI18n.t('Экраны'),stage:CrewI18n.t('Сцена'),both:CrewI18n.t('Сцена и экраны'),warehouse:CrewI18n.t('Склад')};
 const statuses={accepted:CrewI18n.t('✅ Подтверждено'),declined:CrewI18n.t('❌ Отказ'),pending:CrewI18n.t('🕓 Ожидает решения'),approved:CrewI18n.t('✅ Разрешено'),rejected:CrewI18n.t('❌ Отклонено')};
 const text=(tag,value,cls='')=>{const n=document.createElement(tag);n.textContent=value;n.className=cls;return n;};
