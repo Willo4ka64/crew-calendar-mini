@@ -153,6 +153,14 @@ window.CrewI18n = (() => {
   const marker = id => '\uE000' + id + '\uE001';
   const tokenPattern = /\uE000(\d+)\uE001/g;
   dictionary['Комментарий сохранён, но уведомления отправить не удалось.'] = 'Comment saved, but notifications could not be queued.';
+  Object.assign(dictionary,{
+    '✏️ Изменить смену':'✏️ Edit shift','Проверить изменения':'Review changes','Отмена':'Cancel',
+    'Станет: ':'New: ','Изменений нет.':'No changes.','Сохранить изменения':'Save changes',
+    'Смена недоступна.':'Shift unavailable.','Окончание должно быть позже начала.':'End must be after start.',
+    'Смена уже изменена. Обнови список и выбери её снова.':'Shift changed. Refresh the list and select it again.',
+    'Это время пересекается с другой сменой.':'This overlaps another shift.',
+    'Смена исправлена. Итоги в таблице обновятся автоматически.':'Shift updated. Sheet totals will refresh automatically.'
+  });
   function t(source) {
     if (!Object.prototype.hasOwnProperty.call(dictionary, source)) return source;
     if (!keys.has(source)) { keys.set(source, entries.length); entries.push(() => language === 'en' ? dictionary[source] : source); }
@@ -409,10 +417,10 @@ function miniRequestId(){
   return Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
 }
 let pendingMutation=null;
-async function act(method,data){
+async function act(method,data,feedback){
   if(busy)return;
   if(!verified){note(CrewI18n.t('Дождись обновления данных с сервера.'),true);return;}
-  if(['start','end','recordShift','type'].includes(method)&&!hoursFresh){note(CrewI18n.t('Обновляю часы — дождись загрузки.'));load();return;}
+  if(['start','end','recordShift','editShift','type'].includes(method)&&!hoursFresh){note(CrewI18n.t('Обновляю часы — дождись загрузки.'));load();return;}
   sequence++;setBusy(true);
   try{
     const signature=JSON.stringify({method,data});
@@ -425,6 +433,7 @@ async function act(method,data){
       if(trip){trip.status=r.response.status;trip.reason=r.response.reason;renderTrips();renderHome();savePreview();}
     }
     note(r.message);
+    if(feedback)feedback.textContent=CrewI18n.t(r.message);
     try{tg?.HapticFeedback?.notificationOccurred('success');}catch(_){}
     // The server receipt already confirms a trip response or a delivered file.
     if(!['respond','files'].includes(method)){
@@ -432,7 +441,7 @@ async function act(method,data){
       setBusy(false);
       void load(true);
     }
-  }catch(e){if(e.server)pendingMutation=null;note(e.message||CrewI18n.t('Не удалось сохранить. Обнови данные и повтори.'),true);}
+  }catch(e){if(e.server)pendingMutation=null;if(feedback)feedback.textContent=CrewI18n.t(e.message);note(e.message||CrewI18n.t('Не удалось сохранить. Обнови данные и повтори.'),true);}
   finally{setBusy(false);}
 }
 function setupHomeScreen(){
@@ -701,6 +710,52 @@ function renderTrips(target){
     list.append(card);
   }
 }
+function shiftFields(){
+    const form=document.createElement('form');form.innerHTML=CrewI18n.html('<h3>Начало смены</h3><div class="row"><label>Дата<input name="startDate" type="date" required></label><label>Время<input name="startTime" type="time" required></label></div><h3>Конец смены</h3><div class="row"><label>Дата<input name="endDate" type="date" required></label><label>Время<input name="endTime" type="time" required></label></div>');
+  return form;
+}
+function shiftEditor(card,shift){
+  const edit=button(CrewI18n.t('✏️ Изменить смену'),()=>{
+    if(!verified||!hoursFresh||!shift.revision){note(CrewI18n.t('Обновляю часы — дождись загрузки.'));load();return;}
+    edit.hidden=true;
+    const form=shiftFields(), f=form.elements;
+    const formatter=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+    for(const key of ['start','end']){
+      const parts=formatter.formatToParts(new Date(shift[key]));
+      const part=k=>parts.find(p=>p.type===k).value;
+      f[key+'Date'].value=[part('year'),part('month'),part('day')].join('-');
+      f[key+'Date'].max=state.today;
+      f[key+'Time'].value=part('hour')+':'+part('minute');
+    }
+    const label=text('label',CrewI18n.t('Где работал')), select=typeSelect();
+    select.required=!!shift.type;select.value=shift.type||'';
+    label.append(select);form.append(label);
+    const status=text('p','','notice');status.setAttribute('role','status');
+    const submit=text('button',CrewI18n.t('Проверить изменения'));submit.type='submit';
+    const cancel=button(CrewI18n.t('Отмена'),()=>{form.remove();edit.hidden=false;edit.focus();});
+    const actions=text('div','','row');actions.append(submit,cancel);form.append(status,actions);
+    const read=()=>({shiftId:shift.id,revision:shift.revision,startDate:f.startDate.value,startTime:f.startTime.value,
+      endDate:f.endDate.value,endTime:f.endTime.value,type:select.value});
+    const original=JSON.stringify(read());
+    let preview='';
+    form.oninput=()=>{preview='';status.textContent='';submit.textContent=CrewI18n.t('Проверить изменения');};
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      const data=read(),signature=JSON.stringify(data);
+      if(original===signature){status.textContent=CrewI18n.t('Изменений нет.');return;}
+      if(preview!==signature){
+        preview=signature;
+        const line=k=>data[k+'Date'].split('-').reverse().join('.')+' '+data[k+'Time'];
+        status.textContent=CrewI18n.t('Станет: ')+line('start')+' → '+line('end')+' · '+(types[data.type]||CrewI18n.t('Тип работы пока не указан'));
+        submit.textContent=CrewI18n.t('Сохранить изменения');return;
+      }
+      status.textContent=CrewI18n.t('Сохраняю…');
+      await act('editShift',data,status);
+    };
+    card.append(form);form.scrollIntoView({block:'nearest'});
+  });
+  card.append(edit);
+}
 function renderHours(){
   const h=state.hours,select=$('month');
   if(!h){$('total').textContent='—';$('clock').replaceChildren(text('p',CrewI18n.t('Часы загрузятся при открытии этой вкладки.'),'empty'));$('shiftList').replaceChildren();return;}
@@ -710,7 +765,7 @@ function renderHours(){
   else{const card=text('div','','card');card.append(text('h2',CrewI18n.t('Записать смену')));
     if(h.open)card.append(text('p',CrewI18n.t('Начало: ')+date(h.open.startedAt),'muted'));
     card.append(text('p',CrewI18n.t('Начало, окончание и тип работы сохраняются одной кнопкой.'),'notice'));
-    const form=document.createElement('form');form.innerHTML=CrewI18n.html('<h3>Начало смены</h3><div class="row"><label>Дата<input name="startDate" type="date" required></label><label>Время<input name="startTime" type="time" required></label></div><h3>Конец смены</h3><div class="row"><label>Дата<input name="endDate" type="date" required></label><label>Время<input name="endTime" type="time" required></label></div>');
+    const form=shiftFields();
     for(const key of ['startDate','endDate']){form.elements[key].value=state.today;form.elements[key].max=state.today;}
     if(h.open){const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(h.open.startedAt));const part=k=>parts.find(p=>p.type===k).value;form.elements.startDate.value=part('year')+'-'+part('month')+'-'+part('day');form.elements.startTime.value=part('hour')+':'+part('minute');form.elements.startDate.disabled=true;form.elements.startTime.disabled=true;}
     const label=text('label',CrewI18n.t('Где работал'));label.append(typeSelect());form.append(label);
@@ -719,7 +774,7 @@ function renderHours(){
   if(h.error)clock.append(text('p',CrewI18n.t(h.error),'status error'));
   const list=$('shiftList');list.replaceChildren();if(!h.shifts.length)list.append(text('p',CrewI18n.t('За выбранный месяц завершённых смен нет.'),'empty'));
   for(const shift of h.shifts){const card=text('article','','card');card.append(text('h3',shift.hours),text('p',CrewI18n.t('Начало: ')+date(shift.start)),text('p',CrewI18n.t('Окончание: ')+date(shift.end)),text('p',types[shift.type]||CrewI18n.t('Тип работы пока не указан'),'muted'));
-    if(!shift.type){const form=document.createElement('form');form.append(typeSelect(),text('button',CrewI18n.t('Записать тип работы'),'secondary'));form.onsubmit=e=>{e.preventDefault();act('type',{shiftId:shift.id,type:form.elements.type.value});};card.append(form);}list.append(card);}
+    shiftEditor(card,shift);list.append(card);}
 }
 function renderOff(){const list=$('offList');list.replaceChildren();if(!state.off.length)list.append(text('p',CrewI18n.t('Заявок на выходные пока нет.'),'empty'));for(const item of state.off){const card=text('article','','card');card.append(text('span',statuses[item.status]||item.status,'badge '+item.status),text('h3',offDate(item.from)+(item.to!==item.from?' — '+offDate(item.to):'')));if(item.note)card.append(text('p',item.note));list.append(card);}}
 $('past').onchange=()=>{if(state)renderTrips();};$('month').onchange=()=>{sequence++;hoursFresh=false;load();};$('refresh').onclick=()=>{sequence++;hoursFresh=false;load();};
